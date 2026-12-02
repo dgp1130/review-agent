@@ -1,27 +1,30 @@
 import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import { mkdirSync } from "node:fs";
+
+const ENV_DATA_DIR_VAR = "ANTIGRAVITY_EXECUTABLE_DATA_DIR";
 
 export interface Config {
   skillPath: string;
   orgs: string[];
-  /** Absolute path to the persistent state file (lives under dist/). */
+  /** Absolute path to the persistent state file. */
   statePath: string;
 }
 
 /**
- * Resolves the state file path to be inside dist/, matching the compiled output
- * directory so it is automatically gitignored alongside build output.
+ * Resolves the default state file path from `ANTIGRAVITY_EXECUTABLE_DATA_DIR`,
+ * or returns `undefined` when the variable is unset or blank.
  */
-export function defaultStatePath(): string {
-  const distDir = dirname(fileURLToPath(import.meta.url));
-  return resolve(distDir, "state.json");
+export function defaultStatePath(env: Record<string, string | undefined>): string | undefined {
+  const dataDir = env[ENV_DATA_DIR_VAR]?.trim();
+  if (!dataDir) return undefined;
+  return resolve(dataDir, "state.json");
 }
 
 export function buildConfig(opts: {
   skillPath: string;
   orgs?: string[];
   statePath?: string;
+  env: Record<string, string | undefined>;
 }): Config {
   const orgs = dedupe((opts.orgs ?? []).map((o) => o.trim()).filter((o) => o.length > 0));
   const orgsValid = orgs.every((o) => /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(o));
@@ -29,7 +32,12 @@ export function buildConfig(opts: {
     throw new Error(`Invalid org name in --orgs: ${orgs.join(", ")}`);
   }
 
-  const statePath = opts.statePath ?? defaultStatePath();
+  const statePath = opts.statePath ?? defaultStatePath(opts.env);
+  if (!statePath) {
+    throw new Error(
+      `Could not determine state file path: set ${ENV_DATA_DIR_VAR} or pass statePath.`,
+    );
+  }
   mkdirSync(dirname(statePath), { recursive: true });
 
   return {

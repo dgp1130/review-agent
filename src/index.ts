@@ -38,6 +38,7 @@ async function main(argv: string[]): Promise<number> {
     config = buildConfig({
       skillPath: options.skillPath,
       orgs: options.orgs,
+      env: process.env,
     });
   } catch (err) {
     return fatal(err);
@@ -90,6 +91,7 @@ async function main(argv: string[]): Promise<number> {
   process.stdout.write(`reviewing as ${username}\n`);
   process.stdout.write(`skill: ${config.skillPath}\n`);
   process.stdout.write(`orgs: ${config.orgs.length > 0 ? config.orgs.join(", ") : "(none)"}\n`);
+  process.stdout.write(`state: ${config.statePath}\n`);
 
   // Startup validation + concurrency guard: the skill must be readable, and the
   // state directory must exist/write such that the daemon lock can be placed.
